@@ -1,0 +1,72 @@
+﻿[
+  {
+    "id": "Q1",
+    "question": "What is the minimum deposit for a fixed deposit?",
+    "expected_source": "sample_1.pdf",
+    "type": "direct_factual",
+    "answerable": true
+  },
+  {
+    "id": "Q2",
+    "question": "What is the FD interest rate for senior citizens?",
+    "expected_source": "sample_1.pdf",
+    "type": "comparison",
+    "answerable": true
+  },
+  {
+    "id": "Q3",
+    "question": "When will a failed UPI transaction be reversed?",
+    "expected_source": "sample_2.pdf",
+    "type": "direct_factual",
+    "answerable": true
+  },
+  {
+    "id": "Q4",
+    "question": "What are the UPI limits after resetting my PIN?",
+    "expected_source": "sample_2.pdf",
+    "type": "conditional",
+    "answerable": true
+  },
+  {
+    "id": "Q5",
+    "question": "What is the cashback on the FinBase Neo credit card?",
+    "expected_source": "sample_3.pdf",
+    "type": "numerical",
+    "answerable": true
+  },
+  {
+    "id": "Q6",
+    "question": "Is the FinBase savings account zero balance?",
+    "expected_source": "sample_4.pdf",
+    "type": "direct_factual",
+    "answerable": true
+  },
+  {
+    "id": "Q7",
+    "question": "What is the foreclosure charge if I close my personal loan within 18 months?",
+    "expected_source": "sample_5.pdf",
+    "type": "conditional",
+    "answerable": true
+  },
+  {
+    "id": "Q8",
+    "question": "What documents are accepted for KYC?",
+    "expected_source": "sample_6.pdf",
+    "type": "multi_condition",
+    "answerable": true
+  },
+  {
+    "id": "Q9",
+    "question": "Does FinBase offer a 30-year home loan?",
+    "expected_source": null,
+    "type": "unanswerable",
+    "answerable": false
+  },
+  {
+    "id": "Q10",
+    "question": "What is the current interest rate for a car loan at FinBase?",
+    "expected_source": null,
+    "type": "unanswerable",
+    "answerable": false
+  }
+]
