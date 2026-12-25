@@ -6,7 +6,7 @@ An AI-powered FinTech Customer Support Assistant built for the **ARTH Python Ful
 1. **Dual-Engine Ingestion (`PyMuPDF` + `pdfplumber`)**: Extracts narrative text and converts financial tables into structured Markdown across all 6 FinBase PDFs (`sample_1.pdf`?`sample_6.pdf`).
 2. **Section-Aware Chunking**: Preserves active section headings, page numbers, product category, and effective dates (`2026-10-01`).
 3. **Hybrid Retrieval + RRF**: Fuses dense semantic embeddings (`all-MiniLM-L6-v2`) with sparse BM25 (`BM25Okapi`) via Reciprocal Rank Fusion.
-4. **Cross-Encoder Reranker & Two-Layer Abstention**: Re-scores candidates using `cross-encoder/ms-marco-MiniLM-L-6-v2`. Queries below `RELEVANCE_THRESHOLD` (`0.85`) short-circuit without calling the LLM; Gemini (`gemini-3.8-flash`) catches near-miss queries via strict grounding.
+4. **Cross-Encoder Reranker & Two-Layer Abstention**: Re-scores candidates using `cross-encoder/ms-marco-MiniLM-L-6-v2`. Queries below `RELEVANCE_THRESHOLD` (`0.85`) short-circuit without calling the LLM; Gemini (`gemini-3.5-flash-lite`) catches near-miss queries via strict grounding.
 5. **Verified Citations**: Constructed strictly from retrieved chunk metadata.
 
 ## Evaluation Benchmark (`backend/app/evaluation/evaluate.py`)
