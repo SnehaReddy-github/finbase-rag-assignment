@@ -1,4 +1,4 @@
-﻿import math
+import math
 import pickle
 from typing import List, Dict, Any, Optional
 import numpy as np
@@ -87,7 +87,7 @@ def hybrid_retrieve(
         return []
 
     # Stage 2: Cross-Encoder Reranking
-    if use_reranker:
+    if False and use_reranker:
         reranker = get_reranker()
         pairs = [(query, c["text"]) for c in fused]
         raw_scores = reranker.predict(pairs)
