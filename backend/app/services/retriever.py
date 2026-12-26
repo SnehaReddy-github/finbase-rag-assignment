@@ -4,7 +4,6 @@ from typing import List, Dict, Any, Optional
 import numpy as np
 
 from app.config import settings
-from app.services.embeddings import get_embedder, get_reranker
 from app.services.vector_store import INDEX_PATH, _tokenize
 
 _index_cache = None
@@ -35,47 +34,28 @@ def hybrid_retrieve(
     mode: str = "hybrid",
 ) -> List[Dict[str, Any]]:
     data = _load_index()
-    vectors = data["vectors"]
     ids = data["ids"]
     docs = data["documents"]
     metas = data["metadatas"]
-
-    # Stage 1A: Exact Dense Cosine Search (NumPy dot product on normalized vectors)
-    embedder = get_embedder()
-    q_vec = np.asarray(embedder.encode([query], normalize_embeddings=True)[0], dtype=np.float32)
-    sim_scores = vectors @ q_vec
-    dense_order = np.argsort(-sim_scores)
 
     candidates: Dict[str, Dict[str, Any]] = {}
     rrf_scores: Dict[str, float] = {}
     k_rrf = 60
 
+    # Lightweight BM25 Search (safe for Render 512MB Free tier)
+    bm25_scores = data["bm25"].get_scores(_tokenize(query))
+    bm25_order = np.argsort(-bm25_scores)
     added = 0
-    for idx in dense_order:
+    for idx in bm25_order:
         if added >= top_k_retrieve:
             break
         if category_filter and metas[idx].get("category") != category_filter:
             continue
         cid = ids[idx]
-        candidates[cid] = {"id": cid, "text": docs[idx], "metadata": metas[idx]}
+        if cid not in candidates:
+            candidates[cid] = {"id": cid, "text": docs[idx], "metadata": metas[idx]}
         rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (k_rrf + added + 1)
         added += 1
-
-    # Stage 1B: Sparse BM25 Search (only in hybrid mode)
-    if mode == "hybrid":
-        bm25_scores = data["bm25"].get_scores(_tokenize(query))
-        bm25_order = np.argsort(-bm25_scores)
-        added = 0
-        for idx in bm25_order:
-            if added >= top_k_retrieve:
-                break
-            if category_filter and metas[idx].get("category") != category_filter:
-                continue
-            cid = ids[idx]
-            if cid not in candidates:
-                candidates[cid] = {"id": cid, "text": docs[idx], "metadata": metas[idx]}
-            rrf_scores[cid] = rrf_scores.get(cid, 0.0) + 1.0 / (k_rrf + added + 1)
-            added += 1
 
     fused = sorted(
         candidates.values(),
@@ -86,18 +66,8 @@ def hybrid_retrieve(
     if not fused:
         return []
 
-    # Stage 2: Cross-Encoder Reranking
-    if False and use_reranker:
-        reranker = get_reranker()
-        pairs = [(query, c["text"]) for c in fused]
-        raw_scores = reranker.predict(pairs)
-        for c, s in zip(fused, raw_scores):
-            c["raw_score"] = float(s)
-            c["score"] = round(_sigmoid(float(s)), 4)
-        fused.sort(key=lambda x: x["score"], reverse=True)
-    else:
-        max_rrf = max(rrf_scores.values()) or 1.0
-        for c in fused:
-            c["score"] = round(rrf_scores.get(c["id"], 0.0) / max_rrf, 4)
+    max_rrf = max(rrf_scores.values()) or 1.0
+    for c in fused:
+        c["score"] = round(rrf_scores.get(c["id"], 0.0) / max_rrf, 4)
 
     return fused[:top_k_rerank]
