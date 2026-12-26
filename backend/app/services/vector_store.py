@@ -6,11 +6,8 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from app.config import settings
-from app.services.embeddings import get_embedder
-
-INDEX_PATH = Path(settings.VECTOR_DB_PATH) / "hybrid_index.pkl"
-
-
+    from app.services.embeddings import get_embedder
+    embedder = get_embedder()
 def _tokenize(text: str) -> List[str]:
     return re.findall(r"[a-zA-Z0-9₹%.+\-]+", text.lower())
 
