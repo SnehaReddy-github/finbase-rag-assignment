@@ -1,10 +1,18 @@
-﻿from typing import List, Dict, Any
+﻿import time
+from typing import List, Dict, Any
 from google import genai
 from google.genai import types
 
 from app.config import settings
 
 _client = None
+
+# Primary model first, followed by reliable fallbacks if Google returns 503/429
+FALLBACK_MODELS = [
+    settings.GEMINI_MODEL,
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+]
 
 
 def get_gemini_client() -> genai.Client:
@@ -18,13 +26,37 @@ def get_gemini_client() -> genai.Client:
     return _client
 
 
+def _generate_with_fallback(contents: str, config: types.GenerateContentConfig) -> str:
+    client = get_gemini_client()
+    last_error = None
+
+    # Deduplicate while preserving order
+    models_to_try = list(dict.fromkeys(FALLBACK_MODELS))
+
+    for model_name in models_to_try:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+                return (response.text or "").strip()
+            except Exception as exc:
+                last_error = exc
+                err_str = str(exc)
+                # Retry/fallback only on temporary capacity/rate errors
+                if any(code in err_str for code in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
+                    time.sleep(1.0 * (attempt + 1))
+                    continue
+                raise exc
+
+    raise last_error
+
+
 def rewrite_follow_up_query(
     question: str, history: List[Dict[str, str]]
 ) -> str:
-    """
-    If there is conversation history and the question looks like a follow-up,
-    rewrite it into a standalone retrieval query.
-    """
     if not history:
         return question
 
@@ -45,13 +77,10 @@ Latest Question: {question}
 Standalone Query:"""
 
     try:
-        client = get_gemini_client()
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
+        rewritten = _generate_with_fallback(
             contents=prompt,
             config=types.GenerateContentConfig(temperature=0.0),
         )
-        rewritten = (response.text or "").strip()
         return rewritten if rewritten else question
     except Exception:
         return question
@@ -60,7 +89,6 @@ Standalone Query:"""
 def generate_grounded_answer(
     question: str, retrieved_chunks: List[Dict[str, Any]]
 ) -> str:
-    """Generate a strictly grounded customer support answer from retrieved chunks."""
     context_blocks = []
     for i, chunk in enumerate(retrieved_chunks, start=1):
         meta = chunk["metadata"]
@@ -87,13 +115,10 @@ Customer Question: {question}
 
 Answer:"""
 
-    client = get_gemini_client()
-    response = client.models.generate_content(
-        model=settings.GEMINI_MODEL,
+    return _generate_with_fallback(
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=0.1,
         ),
     )
-    return (response.text or "").strip()
